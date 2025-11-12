@@ -32,7 +32,7 @@ NEW FEATURES:
 Required Setup:
 1. Conda environment 'tflow' with backtesting packages
 2. Set MAX_PARALLEL_THREADS (default: 5)
-3. Multi-data tester at: /Users/md/Dropbox/dev/github/moon-dev-trading-bots/backtests/multi_data_tester.py
+3. Multi-data tester at: backtests/multi_data_tester.py (ensure this path is relative to the project root)
 4. Run and watch all ideas process in parallel with multi-data validation! 🚀💰
 
 IMPORTANT: Each thread is fully independent and won't interfere with others!
@@ -65,14 +65,16 @@ from io import BytesIO
 load_dotenv()
 print("✅ Environment variables loaded")
 
+# 🌙 Moon Dev: Dynamic path handling for portability
+# This ensures the script can run from any directory and still find the project root
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(PROJECT_ROOT))
+
 # Add config values directly to avoid import issues
 AI_TEMPERATURE = 0.7
 AI_MAX_TOKENS = 16000  # 🌙 Moon Dev: Increased for complete backtest code generation with execution block!
 
 # Import model factory with proper path handling
-import sys
-sys.path.append('/Users/md/Dropbox/dev/github/moon-dev-ai-agents-for-trading')
-
 try:
     from src.models import model_factory
     print("✅ Successfully imported model_factory")
@@ -102,7 +104,7 @@ RATE_LIMIT_GLOBAL_DELAY = 0.5  # Global delay between any API calls
 #   - Perfect for auto-generated strategies from web search agent!
 #
 STRATEGIES_FROM_FILES = False  # Set to True to read from folder instead of ideas.txt
-STRATEGIES_FOLDER = "/Users/md/Dropbox/dev/github/moon-dev-ai-agents-for-trading/src/data/web_search_research/final_strategies"
+STRATEGIES_FOLDER = PROJECT_ROOT / "src/data/web_search_research/final_strategies"
 
 # Thread color mapping
 THREAD_COLORS = {
@@ -179,8 +181,7 @@ DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 CURRENT_DATE = datetime.now().strftime("%m_%d_%Y")
 
 # Update data directory paths - Parallel Multi-Data version uses its own folder
-PROJECT_ROOT = Path(__file__).parent.parent
-DATA_DIR = PROJECT_ROOT / "data/rbi_pp_multi"
+DATA_DIR = PROJECT_ROOT / "src/data/rbi_pp_multi"
 
 # 🌙 Moon Dev: These will be updated dynamically when date changes
 TODAY_DIR = None
@@ -442,7 +443,7 @@ STRATEGY_DETAILS:
 Remember: The name must be UNIQUE and SPECIFIC to this strategy's approach!
 """
 
-BACKTEST_PROMPT = """
+BACKTEST_PROMPT = f"""
 You are Moon Dev's Backtest AI 🌙
 
 🚨 CRITICAL: Your code MUST have TWO parts:
@@ -507,7 +508,7 @@ RISK MANAGEMENT:
 
 If you need indicators use TA lib or pandas TA.
 
-Use this data path: /Users/md/Dropbox/dev/github/moon-dev-ai-agents-for-trading/src/data/rbi/BTC-USD-15m.csv
+Use this data path: {PROJECT_ROOT / "src/data/rbi/BTC-USD-15m.csv"}
 the above data head looks like below
 datetime, open, high, low, close, volume,
 2023-01-01 00:00:00, 16531.83, 16532.69, 16509.11, 16510.82, 231.05338022,
@@ -530,10 +531,16 @@ if __name__ == "__main__":
     import os
     from backtesting import Backtest
     import pandas as pd
+    from pathlib import Path
+
+    # 🌙 Moon Dev: Dynamic path handling for portability
+    PROJECT_ROOT = Path(__file__).resolve().parents[2]
+    sys.path.append(str(PROJECT_ROOT))
 
     # FIRST: Run standard backtest and print stats (REQUIRED for parsing!)
     print("\\n🌙 Running initial backtest for stats extraction...")
-    data = pd.read_csv('/Users/md/Dropbox/dev/github/moon-dev-ai-agents-for-trading/src/data/rbi/BTC-USD-15m.csv')
+    data_path = PROJECT_ROOT / "src/data/rbi/BTC-USD-15m.csv"
+    data = pd.read_csv(data_path)
     data['datetime'] = pd.to_datetime(data['datetime'])
     data = data.set_index('datetime')
     data.columns = ['Open', 'High', 'Low', 'Close', 'Volume']
@@ -549,7 +556,9 @@ if __name__ == "__main__":
     print("="*80 + "\\n")
 
     # THEN: Run multi-data testing
-    sys.path.append('/Users/md/Dropbox/dev/github/moon-dev-trading-bots/backtests')
+    # 🌙 Moon Dev: Use relative path for multi_data_tester
+    multi_data_tester_path = PROJECT_ROOT / "backtests"
+    sys.path.append(str(multi_data_tester_path))
     from multi_data_tester import test_on_all_data
 
     print("\\n" + "="*80)
@@ -559,11 +568,11 @@ if __name__ == "__main__":
     # Test this strategy on all configured data sources
     # This will test on: BTC, ETH, SOL (multiple timeframes), AAPL, TSLA, ES, NQ, GOOG, NVDA
     # IMPORTANT: verbose=False to prevent plotting (causes timeouts in parallel processing!)
-    results = test_on_all_data(YourStrategyClassName, 'YourStrategyName', verbose=False)
+    results_df = test_on_all_data(YourStrategyClassName, 'YourStrategyName', verbose=False)
 
-    if results is not None:
+    if results_df is not None:
         print("\\n✅ Multi-data testing complete! Results saved in ./results/ folder")
-        print(f"📊 Tested on {len(results)} different data sources")
+        print(f"📊 Tested on {{len(results_df)}} different data sources")
     else:
         print("\\n⚠️ No results generated - check for errors above")
 ```
